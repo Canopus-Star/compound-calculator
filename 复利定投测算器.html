@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>复利定投测算器</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:#f4f5f7;color:#14171a;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:26px 20px 60px}
+
+  /* ---------- header ---------- */
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .head h1{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:0 0 5px}
+  .head .sub{margin:0;font-size:13px;color:#6b7280}
+  .ghost{
+    border:1px solid #d7dbe0;background:#fff;color:#374151;font-family:inherit;font-size:12.5px;
+    padding:7px 13px;border-radius:8px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .ghost:hover{border-color:#9ca3af;background:#fafbfc}
+
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,24,40,.04);margin-bottom:14px}
+
+  /* ---------- inputs ---------- */
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(186px,1fr));gap:16px 20px}
+  .field label{display:block;font-size:12px;color:#6b7280;margin-bottom:6px;font-weight:500}
+  .input-wrap{
+    display:flex;align-items:center;border:1px solid #d7dbe0;border-radius:9px;background:#fff;
+    padding:0 10px;height:38px;transition:border-color .15s,box-shadow .15s;
+  }
+  .input-wrap:focus-within{border-color:#14171a;box-shadow:0 0 0 3px rgba(20,23,26,.07)}
+  .input-wrap input{
+    border:0;outline:0;flex:1;min-width:0;font-size:15px;font-weight:500;
+    font-variant-numeric:tabular-nums;background:transparent;padding:0;height:100%;
+    font-family:inherit;color:#14171a;
+  }
+  .input-wrap .unit{color:#9ca3af;font-size:12px;margin-left:6px;white-space:nowrap}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  .seg{display:flex;background:#f1f3f5;border-radius:9px;padding:3px;gap:2px;height:38px}
+  .seg button{
+    flex:1;border:0;background:transparent;padding:0 6px;height:32px;font-size:13px;color:#6b7280;
+    border-radius:7px;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap;
+  }
+  .seg button.on{background:#fff;color:#14171a;font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.12)}
+
+  .hint{font-size:11.5px;color:#9ca3af;margin:6px 0 0;min-height:16px}
+
+  /* ---------- 高级设置 ---------- */
+  .adv{margin-top:14px;border-top:1px solid #f0f2f4;padding-top:11px}
+  .adv summary{
+    cursor:pointer;font-size:12.5px;color:#6b7280;font-weight:500;list-style:none;
+    display:flex;align-items:baseline;gap:8px;outline:none;user-select:none;
+  }
+  .adv summary::-webkit-details-marker{display:none}
+  .adv summary:hover{color:#14171a}
+  .adv summary::before{content:'+';font-size:13px;color:#9ca3af;width:10px;text-align:center;line-height:1;flex:none}
+  .adv[open] summary::before{content:'−'}
+  .adv-tag{font-size:11.5px;color:#9ca3af;font-weight:400}
+  .adv-fields{margin-top:14px}
+  .input-wrap.disabled{background:#f7f8f9;border-color:#e8eaed;opacity:.7}
+  .input-wrap.disabled input{color:#9ca3af}
+
+  /* ---------- 费用条 ---------- */
+  .cost-bar{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:9px 26px;background:#fff;
+    border:1px solid #e5e7eb;border-radius:12px;padding:11px 18px;margin:0 0 14px;
+    font-size:12.5px;color:#6b7280;box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .cost-item{display:flex;align-items:baseline;gap:7px}
+  .cost-item b{font-weight:600;color:#14171a;font-variant-numeric:tabular-nums}
+  .cost-item b.hl{color:#d1332e}
+  .cost-item em{font-style:normal;color:#b0b6bf;font-size:11.5px}
+  .cost-item.wide{margin-left:auto}
+
+  /* ---------- kpi ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 0}
+  .kpi{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:15px 18px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .kpi::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#e5e7eb}
+  .kpi.up::after{background:#d1332e}
+  .kpi.down::after{background:#2e7d63}
+  .kpi-label{font-size:12px;color:#6b7280}
+  .kpi-value{font-size:23px;font-weight:700;letter-spacing:-.5px;margin:5px 0 3px;font-variant-numeric:tabular-nums}
+  .kpi-value.up{color:#d1332e}
+  .kpi-value.down{color:#2e7d63}
+  .kpi-sub{font-size:11.5px;color:#9ca3af;font-variant-numeric:tabular-nums}
+
+  /* ---------- chart ---------- */
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+  .card-head h2{font-size:14px;font-weight:600;margin:0}
+  .card-head .note{font-size:11.5px;color:#9ca3af;margin:0}
+  .legend{display:flex;gap:14px;font-size:12px;color:#6b7280;align-items:center}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .chart-box{position:relative}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .axis{font-size:11px;fill:#9ca3af;font-variant-numeric:tabular-nums}
+  .grid{stroke:#eef0f3;stroke-width:1}
+  .empty{font-size:13px;fill:#9ca3af}
+  .tip{
+    position:absolute;pointer-events:none;background:rgba(20,23,26,.93);color:#fff;font-size:12px;
+    line-height:1.65;padding:8px 11px;border-radius:8px;display:none;white-space:nowrap;
+    transform:translate(-50%,-108%);z-index:5;font-variant-numeric:tabular-nums;
+  }
+  .chart-note{font-size:11.5px;color:#6b7280;margin:8px 0 0;min-height:16px}
+
+  /* ---------- tables ---------- */
+  .table-scroll{overflow:auto;border:1px solid #eef0f3;border-radius:10px}
+  .table-scroll.tall{max-height:560px}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  thead th{
+    position:sticky;top:0;background:#fafbfc;text-align:right;font-weight:600;font-size:12px;color:#6b7280;
+    padding:10px 12px;border-bottom:1px solid #eef0f3;white-space:nowrap;z-index:1;
+  }
+  thead th:first-child{text-align:left}
+  tbody td{padding:9px 12px;border-bottom:1px solid #f5f6f7;text-align:right;white-space:nowrap;color:#14171a}
+  tbody td:first-child{text-align:left;color:#6b7280}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover td{background:#fafbfc}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+  .rate-input{
+    width:62px;height:27px;border:1px solid #d7dbe0;border-radius:6px;padding:0 6px;
+    font-size:12.5px;text-align:right;font-family:inherit;font-variant-numeric:tabular-nums;color:#14171a;
+  }
+  .rate-input:focus{outline:0;border-color:#14171a;box-shadow:0 0 0 2px rgba(20,23,26,.07)}
+
+  .foot{margin-top:16px;font-size:11.5px;color:#9ca3af;line-height:1.95}
+  .foot b{color:#6b7280;font-weight:600}
+
+  /* ---------- 公式说明 ---------- */
+  .formula{margin-top:14px;font-size:12px;color:#6b7280}
+  .formula summary{cursor:pointer;font-weight:500;outline:none;color:#6b7280}
+  .formula summary:hover{color:#14171a}
+  .formula .fx{margin:10px 0 0;padding-left:20px;line-height:2.05;color:#6b7280}
+  .formula code{
+    background:#f4f5f7;border-radius:4px;padding:1px 5px;font-size:11.5px;color:#374151;
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+
+  @media (max-width:820px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .kpi-value{font-size:20px}
+    .wrap{padding:18px 14px 48px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <div>
+      <h1>复利定投测算器</h1>
+      <p class="sub">按日 / 按周 / 按月定投，测算总本金投入、期末总资产与复利收益</p>
+    </div>
+    <button class="ghost" id="reset">恢复默认</button>
+  </header>
+
+  <section class="card">
+    <div class="fields">
+      <div class="field">
+        <label for="amount">每期定投金额</label>
+        <div class="input-wrap">
+          <input id="amount" type="number" min="0" step="100" value="3000" inputmode="decimal">
+          <span class="unit">元</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>定投频率</label>
+        <div class="seg" id="freq">
+          <button type="button" data-v="daily">每日</button>
+          <button type="button" data-v="weekly">每周</button>
+          <button type="button" data-v="monthly" class="on">每月</button>
+        </div>
+        <p class="hint" id="freqHint"></p>
+      </div>
+
+      <div class="field">
+        <label for="annual">预期年化收益率</label>
+        <div class="input-wrap">
+          <input id="annual" type="number" step="0.1" min="-99" max="200" value="8" inputmode="decimal">
+          <span class="unit">%</span>
+        </div>
+        <p class="hint" id="annualHint"></p>
+      </div>
+
+      <div class="field">
+        <label for="years">定投年限</label>
+        <div class="row2">
+          <div class="input-wrap">
+            <input id="years" type="number" min="0" max="60" step="1" value="20" inputmode="numeric">
+            <span class="unit">年</span>
+          </div>
+          <div class="input-wrap">
+            <input id="months" type="number" min="0" max="11" step="1" value="0" inputmode="numeric">
+            <span class="unit">月</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" id="tdField" hidden>
+        <label for="tradingDays">每年交易日数</label>
+        <div class="input-wrap">
+          <input id="tradingDays" type="number" min="200" max="366" step="1" value="244" inputmode="numeric">
+          <span class="unit">天</span>
+        </div>
+        <p class="hint">A股近十年约 242～244 天，美股 252 天</p>
+      </div>
+
+      <div class="field">
+        <label>定投时点</label>
+        <div class="seg" id="timing">
+          <button type="button" data-v="begin" class="on">期初扣款</button>
+          <button type="button" data-v="end">期末扣款</button>
+        </div>
+        <p class="hint">期初＝当期先投入再计息</p>
+      </div>
+    </div>
+
+    <details class="adv" id="advPanel">
+      <summary>费用与通胀设置<span class="adv-tag" id="advTag"></span></summary>
+      <div class="fields adv-fields">
+        <div class="field">
+          <label>年化收益率口径</label>
+          <div class="seg" id="basis">
+            <button type="button" data-v="net" class="on">净值年化</button>
+            <button type="button" data-v="gross">费前毛收益</button>
+          </div>
+          <p class="hint" id="basisHint"></p>
+        </div>
+        <div class="field">
+          <label for="fAnnual">年化综合费率</label>
+          <div class="input-wrap" id="fAnnualWrap">
+            <input id="fAnnual" type="number" step="0.05" min="0" max="20" value="1.5" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+          <p class="hint">管理费+托管费+销售服务费</p>
+        </div>
+        <div class="field">
+          <label for="fBuy">申购费率</label>
+          <div class="input-wrap">
+            <input id="fBuy" type="number" step="0.01" min="0" max="10" value="0.15" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+          <p class="hint">外扣法，净买入＝金额/(1+费率)</p>
+        </div>
+        <div class="field">
+          <label for="fRed">赎回费率</label>
+          <div class="input-wrap">
+            <input id="fRed" type="number" step="0.05" min="0" max="5" value="0" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+          <p class="hint">仅对持有不足 1 年的份额计收</p>
+        </div>
+        <div class="field">
+          <label for="cpi">年均通胀率</label>
+          <div class="input-wrap">
+            <input id="cpi" type="number" step="0.1" min="0" max="30" value="2" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+          <p class="hint">折算期末资金的实际购买力</p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+  <section class="cost-bar" id="costBar"></section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>资产增长曲线</h2>
+      <div class="legend">
+        <span><i style="background:#d1332e"></i>期末总资产（费后）</span>
+        <span><i style="background:#b6bec9"></i>累计本金</span>
+        <span><i style="background:rgba(209,51,46,.16)"></i>复利收益</span>
+      </div>
+    </div>
+    <div class="chart-box" id="mainChartBox">
+      <svg id="mainSvg" viewBox="0 0 880 340" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="tip" id="mainTip"></div>
+    </div>
+    <p class="chart-note" id="chartNote"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>多方案对比</h2>
+      <p class="note">金额、频率、年限相同，仅改变年化收益率</p>
+    </div>
+    <div class="chart-box">
+      <svg id="cmpSvg" viewBox="0 0 880 280" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="table-scroll" style="margin-top:12px">
+      <table id="cmpTable">
+        <thead>
+          <tr>
+            <th>方案</th><th style="width:110px">年化收益率</th><th>总本金投入</th>
+            <th>期末总资产</th><th>总收益</th><th>总收益率</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>逐年明细</h2>
+      <p class="note" id="yearNote">每年末的账户状态</p>
+    </div>
+    <div class="table-scroll tall">
+      <table id="yearTable">
+        <thead>
+          <tr>
+            <th>年份</th><th>累计投入</th><th>年末总资产</th>
+            <th>累计收益</th><th>当年收益</th><th>累计收益率</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" style="padding:15px 20px 17px">
+    <details class="formula" open>
+      <summary>计算公式与口径（可逐项核对）</summary>
+      <ol class="fx">
+        <li>每年期数 m：按日 244 个交易日（可调）· 按周 52 · 按月 12</li>
+        <li>期数 <code>n = 年 × m + round(月 × m / 12)</code></li>
+        <li>有效年化：净值口径直接使用；费前口径 <code>R = (1+输入年化)/(1+年化综合费率) − 1</code></li>
+        <li>期利率 <code>r = expm1( ln(1+R) / m )</code>，等价于 <code>(1+R)^(1/m) − 1</code>，小利率下无相消误差</li>
+        <li>每期净买入 <code>a = 每期金额 / (1 + 申购费率)</code>（外扣法）</li>
+        <li>期末市值 <code>V = a × ((1+r)ⁿ − 1) / r × (期初 ? 1+r : 1)</code></li>
+        <li>赎回费 <code>= V × min(1, m/n) × 赎回费率</code>，仅对持有不足 1 年的份额计收</li>
+        <li>实际购买力 <code>= 费后市值 / (1 + 通胀率) ^ 年限</code></li>
+        <li>自检：闭式解与逐期累乘结果比对，相对误差需 &lt; 1e-9</li>
+      </ol>
+    </details>
+  </section>
+
+  <footer class="foot">
+    <b>已计入：</b>按交易日数与定投频率折算期利率、期初期末扣款差异、申购费（外扣）、年化综合费率（仅费前口径）、赎回费、通胀折算。<br>
+    <b>未计入：</b>净值波动（年化视为恒定几何收益，已隐含历史波动拖累）、分红方式差异（按红利再投）、基金转换费、个人所得税（公募基金价差收入目前免征）、定投日遇节假日顺延造成的单期偏差。<br>
+    <b>提示：</b>年化收益率是长期几何平均的假设值，任何单一年份的实际收益都可能显著偏离；结果仅供规划参考，不构成投资建议。
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DEFAULT = {
+    amount: 3000, freq: 'monthly', annual: 8, years: 20, months: 0, timing: 'begin', tradingDays: 244,
+    basis: 'net', fAnnual: 1.5, fBuy: 0.15, fRed: 0, cpi: 2
+  };
+  var state = {
+    amount: DEFAULT.amount, freq: DEFAULT.freq, annual: DEFAULT.annual,
+    years: DEFAULT.years, months: DEFAULT.months, timing: DEFAULT.timing, tradingDays: DEFAULT.tradingDays,
+    basis: DEFAULT.basis, fAnnual: DEFAULT.fAnnual, fBuy: DEFAULT.fBuy, fRed: DEFAULT.fRed, cpi: DEFAULT.cpi
+  };
+  var cmpRates = [5, 8, 12];
+  var CMP_COLORS = ['#d1332e', '#d98a0b', '#2e7d63'];
+  var UP = '#d1332e', DOWN = '#2e7d63', PRINCIPAL = '#b6bec9';
+
+  var el = {
+    amount: document.getElementById('amount'),
+    annual: document.getElementById('annual'),
+    years: document.getElementById('years'),
+    months: document.getElementById('months'),
+    tradingDays: document.getElementById('tradingDays'),
+    tdField: document.getElementById('tdField'),
+    freq: document.getElementById('freq'),
+    timing: document.getElementById('timing'),
+    basis: document.getElementById('basis'),
+    basisHint: document.getElementById('basisHint'),
+    fAnnual: document.getElementById('fAnnual'),
+    fAnnualWrap: document.getElementById('fAnnualWrap'),
+    fBuy: document.getElementById('fBuy'),
+    fRed: document.getElementById('fRed'),
+    cpi: document.getElementById('cpi'),
+    advPanel: document.getElementById('advPanel'),
+    advTag: document.getElementById('advTag'),
+    freqHint: document.getElementById('freqHint'),
+    annualHint: document.getElementById('annualHint'),
+    kpis: document.getElementById('kpis'),
+    costBar: document.getElementById('costBar'),
+    mainSvg: document.getElementById('mainSvg'),
+    mainTip: document.getElementById('mainTip'),
+    chartNote: document.getElementById('chartNote'),
+    cmpSvg: document.getElementById('cmpSvg'),
+    cmpBody: document.querySelector('#cmpTable tbody'),
+    yearBody: document.querySelector('#yearTable tbody'),
+    yearNote: document.getElementById('yearNote'),
+    reset: document.getElementById('reset')
+  };
+
+  var nf0 = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
+  var nf2 = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function num(input, fallback) {
+    var v = parseFloat(input.value);
+    return Number.isFinite(v) ? v : fallback;
+  }
+  function money(v) { return '¥' + nf0.format(Math.round(v)); }
+  function trim1(x) { return String(Math.round(x * 10) / 10); }
+  function trim2(x) { return String(Math.round(x * 100) / 100); }
+  function axisLabel(v) {
+    if (v >= 1e8) return trim1(v / 1e8) + '亿';
+    if (v >= 1e4) return trim1(v / 1e4) + '万';
+    return nf0.format(Math.round(v));
+  }
+
+  /* ---------------- 计算核心 ---------------- */
+
+  function periodsPerYear() {
+    if (state.freq === 'daily') return clamp(Math.round(state.tradingDays), 200, 366);
+    if (state.freq === 'weekly') return 52;
+    return 12;
+  }
+
+  // 期利率：expm1(ln(1+R)/m)，等价于 (1+R)^(1/m)-1，但小利率下无相消误差
+  function periodRate(R, m) {
+    if (R <= -1) return -1;
+    return Math.expm1(Math.log1p(R) / m);
+  }
+
+  // 年金终值因子 ((1+r)^k - 1)/r，r→0 时退化为 k
+  function annuityFactor(k, r) {
+    if (k <= 0) return 0;
+    if (Math.abs(r) < 1e-12) return k;
+    return Math.expm1(k * Math.log1p(r)) / r;
+  }
+
+  function compute(annualPct) {
+    var m = periodsPerYear();
+    var A = Math.max(0, state.amount);
+    var years = clamp(Math.round(state.years), 0, 60);
+    var months = clamp(Math.round(state.months), 0, 11);
+    var totalYears = years + months / 12;
+
+    // 期数：年、月分别折算，避免浮点误差造成 ±1 期
+    var n = years * m + Math.round(months * m / 12);
+    if (n < 0) n = 0;
+
+    // 年化口径：净值年化直接使用；费前毛收益先扣年化综合费率
+    var Rraw = clamp(annualPct, -99, 200) / 100;
+    var fAnn = clamp(state.fAnnual, 0, 20) / 100;
+    var Reff = state.basis === 'gross' ? ((1 + Rraw) / (1 + fAnn) - 1) : Rraw;
+    if (Reff <= -1) Reff = -1 + 1e-9;
+
+    var r = periodRate(Reff, m);
+    var rNoFee = periodRate(Rraw, m);
+    var beginF = state.timing === 'begin' ? (1 + r) : 1;
+    var beginFNoFee = state.timing === 'begin' ? (1 + rNoFee) : 1;
+
+    // 申购费外扣：每期净买入 = 金额 / (1 + 费率)
+    var A_net = A / (1 + clamp(state.fBuy, 0, 10) / 100);
+
+    var inv = A * n;
+    var fvGross = A_net * annuityFactor(n, r) * beginF;              // 未扣赎回费
+    // 赎回费：仅对持有不足 1 年的份额计收，按本金占比近似
+    var redRate = clamp(state.fRed, 0, 5) / 100;
+    var redFee = n > 0 ? fvGross * Math.min(1, m / n) * redRate : 0;
+    var fv = Math.max(0, fvGross - redFee);
+    var gain = fv - inv;
+
+    // 费用分解
+    var buyFeeTotal = (A - A_net) * n;
+    var fvGrossNoAnn = A_net * annuityFactor(n, rNoFee) * beginFNoFee;
+    var annFeeTotal = Math.max(0, fvGrossNoAnn - fvGross);
+    var fvNoFee = A * annuityFactor(n, rNoFee) * beginFNoFee;
+    var totalCost = Math.max(0, fvNoFee - fv);
+
+    // 通胀：期末资金折现为今日购买力
+    var cpiPct = clamp(state.cpi, 0, 30);
+    var cpi = cpiPct / 100;
+    var realValue = totalYears > 0 ? fv / Math.pow(1 + cpi, totalYears) : fv;
+
+    // 曲线与逐年数据：闭式解采样，无累乘误差
+    var points = [{ t: 0, inv: 0, bal: 0 }];
+    var yearly = [];
+    var k = 0;
+    while (k < n) {
+      k = Math.min(n, k + m);
+      var bal = A_net * annuityFactor(k, r) * beginF - (k === n ? redFee : 0);
+      var pt = { t: k / m, inv: A * k, bal: bal };
+      points.push(pt);
+      yearly.push({ year: k / m, inv: pt.inv, bal: bal, partial: k % m !== 0 });
+    }
+
+    return {
+      m: m, n: n, r: r, A: A, A_net: A_net, inv: inv, bal: fv, gain: gain,
+      points: points, yearly: yearly, totalYears: totalYears, annual: annualPct,
+      Reff: Reff, fvGross: fvGross, fvNoFee: fvNoFee, buyFeeTotal: buyFeeTotal,
+      annFeeTotal: annFeeTotal, redFee: redFee, totalCost: totalCost, realValue: realValue, cpiPct: cpiPct
+    };
+  }
+
+  // 自检：闭式解与逐期累乘结果需一致（开发期预警，不阻塞使用）
+  function selfCheck() {
+    var res = compute(state.annual);
+    if (!res.n || res.n > 30000) return;
+    var bal = 0;
+    for (var i = 1; i <= res.n; i++) {
+      bal = state.timing === 'begin' ? (bal + res.A_net) * (1 + res.r) : bal * (1 + res.r) + res.A_net;
+    }
+    var rel = Math.abs(bal - res.fvGross) / Math.max(1, Math.abs(res.fvGross));
+    if (rel > 1e-9) console.warn('[复利] 闭式解与逐期累乘存在偏差：', bal, res.fvGross, rel);
+  }
+
+  // 生成刻度：末位刻度必须 >= max，避免曲线冲出绘图区
+  function niceTicks(max, count) {
+    if (!(max > 0)) return [0, 1];
+    var raw = max / count;
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var nrm = raw / mag;
+    var step = (nrm <= 1 ? 1 : nrm <= 2 ? 2 : nrm <= 2.5 ? 2.5 : nrm <= 5 ? 5 : 10) * mag;
+    var n = Math.min(60, Math.ceil(max / step - 1e-9));
+    if (n < 1) n = 1;
+    var out = [];
+    for (var i = 0; i <= n; i++) out.push(+(i * step).toPrecision(12));
+    return out;
+  }
+
+  /* ---------------- KPI ---------------- */
+
+  function renderKpi(res) {
+    var rate = res.inv > 0 ? (res.gain / res.inv) * 100 : 0;
+    var mult = res.inv > 0 ? res.bal / res.inv : 0;
+    var tone = res.gain > 0 ? 'up' : res.gain < 0 ? 'down' : '';
+    var sign = res.gain > 0 ? '+' : '';
+
+    var cards = [
+      { cls: '', label: '总本金投入', value: money(res.inv), sub: res.n + ' 期 · 年投入 ' + money(res.A * res.m) },
+      {
+        cls: '', label: '期末总资产', value: money(res.bal),
+        sub: res.totalCost > 0 ? '已扣费用 ' + money(res.totalCost) : '含累计收益 ' + money(res.gain)
+      },
+      { cls: tone, label: '总收益', value: sign + money(res.gain), sub: '相当于本金的 ' + rate.toFixed(1) + '%' },
+      { cls: tone, label: '总收益率', value: sign + rate.toFixed(1) + '%', sub: '资产为本金的 ' + mult.toFixed(2) + ' 倍' }
+    ];
+
+    el.kpis.innerHTML = cards.map(function (c) {
+      return '<div class="kpi ' + c.cls + '">' +
+        '<div class="kpi-label">' + c.label + '</div>' +
+        '<div class="kpi-value ' + c.cls + '">' + c.value + '</div>' +
+        '<div class="kpi-sub">' + c.sub + '</div></div>';
+    }).join('');
+  }
+
+  function renderCostBar(res) {
+    var pct = res.fvNoFee > 0 ? (res.totalCost / res.fvNoFee) * 100 : 0;
+    var html =
+      '<div class="cost-item"><span>申购费</span><b>' + money(res.buyFeeTotal) + '</b></div>' +
+      '<div class="cost-item"><span>年化费</span><b>' + money(res.annFeeTotal) + '</b></div>' +
+      '<div class="cost-item"><span>赎回费</span><b>' + money(res.redFee) + '</b></div>' +
+      '<div class="cost-item"><span>总损耗</span><b class="hl">' + money(res.totalCost) + '</b>' +
+      '<em>含少赚的复利，占无费结果 ' + pct.toFixed(2) + '%</em></div>' +
+      '<div class="cost-item wide"><span>通胀后购买力</span><b>' + money(res.realValue) + '</b>' +
+      '<em>按年 ' + trim1(res.cpiPct) + '% 通胀，相当于今日</em></div>';
+    el.costBar.innerHTML = html;
+  }
+
+  /* ---------------- 主图 ---------------- */
+
+  function drawMainChart(res) {
+    var svg = el.mainSvg;
+    var W = 880, H = 340, P = { l: 74, r: 22, t: 18, b: 38 };
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    el.mainTip.style.display = 'none';
+
+    if (!res.n) {
+      svg.setAttribute('viewBox', '0 0 880 180');
+      svg.innerHTML = '<text x="440" y="96" text-anchor="middle" class="empty">请输入定投金额与年限</text>';
+      el.chartNote.textContent = '';
+      return;
+    }
+
+    var maxT = res.totalYears;
+    var maxV = Math.max(res.bal, res.inv, 1);
+    var yt = niceTicks(maxV, 5);
+    var top = yt[yt.length - 1];
+
+    var X = function (t) { return P.l + (t / maxT) * (W - P.l - P.r); };
+    var Y = function (v) { return P.t + (1 - v / top) * (H - P.t - P.b); };
+
+    var s = '<defs><linearGradient id="gainGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + UP + '" stop-opacity="0.22"/>' +
+      '<stop offset="100%" stop-color="' + UP + '" stop-opacity="0.05"/></linearGradient></defs>';
+
+    // 网格
+    yt.forEach(function (v) {
+      s += '<line class="grid" x1="' + P.l + '" y1="' + Y(v).toFixed(1) + '" x2="' + (W - P.r) + '" y2="' + Y(v).toFixed(1) + '"/>';
+      s += '<text class="axis" x="' + (P.l - 10) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + axisLabel(v) + '</text>';
+    });
+
+    // x 轴
+    var stepT = Math.max(1, Math.ceil(maxT / 8));
+    var ticksX = [];
+    for (var t = 0; t <= maxT + 1e-9; t += stepT) ticksX.push(t);
+    if (ticksX[ticksX.length - 1] < maxT - 1e-9) ticksX.push(maxT);
+    ticksX.forEach(function (tv) {
+      s += '<text class="axis" x="' + X(tv).toFixed(1) + '" y="' + (H - P.b + 20) + '" text-anchor="middle">' + (Math.round(tv * 10) / 10) + ' 年</text>';
+    });
+    s += '<line class="grid" x1="' + P.l + '" y1="' + Y(0) + '" x2="' + (W - P.r) + '" y2="' + Y(0) + '"/>';
+
+    var balPath = res.points.map(function (p, i) { return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.bal).toFixed(1); }).join(' ');
+    var invPath = res.points.map(function (p, i) { return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.inv).toFixed(1); }).join(' ');
+    var invRev = res.points.slice().reverse().map(function (p) { return 'L' + X(p.t).toFixed(1) + ',' + Y(p.inv).toFixed(1); }).join(' ');
+    var invArea = invPath + ' L' + X(res.totalYears).toFixed(1) + ',' + Y(0) + ' Z';
+    var gainArea = balPath + ' ' + invRev + ' Z';
+
+    // 本体区域
+    s += '<path d="' + invArea + '" fill="#f1f3f6"/>';
+    s += '<path d="' + gainArea + '" fill="url(#gainGrad)"/>';
+    s += '<path d="' + invPath + '" fill="none" stroke="' + PRINCIPAL + '" stroke-width="1.8" stroke-linejoin="round"/>';
+    s += '<path d="' + balPath + '" fill="none" stroke="' + UP + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+
+    // 终点标注
+    var last = res.points[res.points.length - 1];
+    s += '<circle cx="' + X(last.t).toFixed(1) + '" cy="' + Y(last.bal).toFixed(1) + '" r="3.6" fill="#fff" stroke="' + UP + '" stroke-width="2"/>';
+
+    s += '<g id="hoverLayer"></g>';
+    svg.innerHTML = s;
+
+    // 悬停交互
+    var hover = svg.querySelector('#hoverLayer');
+    var geo = { W: W, P: P, maxT: maxT, X: X, Y: Y };
+
+    svg.onmousemove = function (e) {
+      var rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      var mx = (e.clientX - rect.left) * (geo.W / rect.width);
+      var tGuess = ((mx - P.l) / (W - P.l - P.r)) * maxT;
+      if (tGuess < -0.5 || tGuess > maxT + 0.5) { hover.innerHTML = ''; el.mainTip.style.display = 'none'; return; }
+      var best = res.points[0], bd = Infinity;
+      for (var k = 0; k < res.points.length; k++) {
+        var d = Math.abs(res.points[k].t - tGuess);
+        if (d < bd) { bd = d; best = res.points[k]; }
+      }
+      var px = X(best.t), py = Y(best.bal), piy = Y(best.inv);
+      hover.innerHTML =
+        '<line x1="' + px.toFixed(1) + '" y1="' + P.t + '" x2="' + px.toFixed(1) + '" y2="' + (H - P.b) + '" stroke="#c7ccd4" stroke-width="1" stroke-dasharray="3 3"/>' +
+        '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="3.4" fill="' + UP + '"/>' +
+        '<circle cx="' + px.toFixed(1) + '" cy="' + piy.toFixed(1) + '" r="3" fill="' + PRINCIPAL + '"/>';
+
+      el.mainTip.style.display = 'block';
+      el.mainTip.style.left = (px / W * rect.width) + 'px';
+      el.mainTip.style.top = (py / H * rect.height) + 'px';
+      el.mainTip.innerHTML =
+        '<div style="color:#c7ccd4">第 ' + (Math.round(best.t * 10) / 10) + ' 年</div>' +
+        '<div>总资产　¥' + nf0.format(Math.round(best.bal)) + '</div>' +
+        '<div>累计投入 ¥' + nf0.format(Math.round(best.inv)) + '</div>' +
+        '<div style="color:#ffb3ae">收益　　¥' + nf0.format(Math.round(best.bal - best.inv)) + '</div>';
+    };
+    svg.onmouseleave = function () {
+      hover.innerHTML = '';
+      el.mainTip.style.display = 'none';
+    };
+
+    // 复利拐点提示
+    var twoX = null;
+    for (var i = 0; i < res.yearly.length; i++) {
+      if (res.yearly[i].inv > 0 && res.yearly[i].bal >= res.yearly[i].inv * 2) { twoX = res.yearly[i].year; break; }
+    }
+    el.chartNote.textContent = twoX
+      ? '第 ' + twoX + ' 年末，账户资产首次达到累计本金的 2 倍 —— 复利效应开始明显放大。'
+      : '本次测算期内资产未达到本金的 2 倍，可尝试拉长年限或调高年化收益率。';
+  }
+
+  /* ---------------- 方案对比 ---------------- */
+
+  var cmpRows = [];
+
+  function initCompare() {
+    el.cmpBody.innerHTML = '';
+    cmpRows = [];
+    ['一', '二', '三'].forEach(function (cn, i) {
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td><span class="dot" style="background:' + CMP_COLORS[i] + '"></span>方案' + cn + '</td>' +
+        '<td><input class="rate-input" type="number" step="0.1" aria-label="方案' + cn + '年化收益率"><span style="color:#9ca3af;font-size:12px;margin-left:3px">%</span></td>' +
+        '<td></td><td></td><td></td><td></td>';
+      el.cmpBody.appendChild(tr);
+
+      var input = tr.querySelector('input');
+      input.value = cmpRates[i];
+      input.addEventListener('input', function () {
+        cmpRates[i] = clamp(num(input, cmpRates[i]), -99, 200);
+        renderCompare();
+      });
+
+      cmpRows.push({
+        input: input,
+        inv: tr.children[2], bal: tr.children[3],
+        gain: tr.children[4], rate: tr.children[5]
+      });
+    });
+  }
+
+  function renderCompare() {
+    var results = cmpRates.map(function (r) { return compute(r); });
+
+    results.forEach(function (res, i) {
+      var row = cmpRows[i];
+      var rate = res.inv > 0 ? (res.gain / res.inv) * 100 : 0;
+      row.inv.textContent = money(res.inv);
+      row.bal.textContent = money(res.bal);
+      row.gain.textContent = money(res.gain);
+      row.rate.textContent = rate.toFixed(1) + '%';
+    });
+
+    drawCompareChart(results);
+  }
+
+  function drawCompareChart(results) {
+    var svg = el.cmpSvg;
+    var W = 880, H = 280, P = { l: 74, r: 22, t: 16, b: 36 };
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    var maxT = 0, maxV = 1;
+    results.forEach(function (res) {
+      maxT = Math.max(maxT, res.totalYears);
+      maxV = Math.max(maxV, res.bal);
+    });
+
+    if (!maxT) {
+      svg.setAttribute('viewBox', '0 0 880 160');
+      svg.innerHTML = '<text x="440" y="86" text-anchor="middle" class="empty">请输入定投金额与年限</text>';
+      return;
+    }
+
+    var yt = niceTicks(maxV, 4);
+    var top = yt[yt.length - 1];
+    var X = function (t) { return P.l + (t / maxT) * (W - P.l - P.r); };
+    var Y = function (v) { return P.t + (1 - v / top) * (H - P.t - P.b); };
+
+    var s = '';
+    yt.forEach(function (v) {
+      s += '<line class="grid" x1="' + P.l + '" y1="' + Y(v).toFixed(1) + '" x2="' + (W - P.r) + '" y2="' + Y(v).toFixed(1) + '"/>';
+      s += '<text class="axis" x="' + (P.l - 10) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + axisLabel(v) + '</text>';
+    });
+
+    var stepT = Math.max(1, Math.ceil(maxT / 8));
+    var ticksX = [];
+    for (var t = 0; t <= maxT + 1e-9; t += stepT) ticksX.push(t);
+    if (ticksX[ticksX.length - 1] < maxT - 1e-9) ticksX.push(maxT);
+    ticksX.forEach(function (tv) {
+      s += '<text class="axis" x="' + X(tv).toFixed(1) + '" y="' + (H - P.b + 20) + '" text-anchor="middle">' + (Math.round(tv * 10) / 10) + ' 年</text>';
+    });
+    s += '<line class="grid" x1="' + P.l + '" y1="' + Y(0) + '" x2="' + (W - P.r) + '" y2="' + Y(0) + '"/>';
+
+    results.forEach(function (res, i) {
+      if (!res.n) return;
+      var d = res.points.map(function (p, k) {
+        return (k ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.bal).toFixed(1);
+      }).join(' ');
+      s += '<path d="' + d + '" fill="none" stroke="' + CMP_COLORS[i] + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      var last = res.points[res.points.length - 1];
+      s += '<circle cx="' + X(last.t).toFixed(1) + '" cy="' + Y(last.bal).toFixed(1) + '" r="3" fill="' + CMP_COLORS[i] + '"/>';
+    });
+
+    svg.innerHTML = s;
+  }
+
+  /* ---------------- 逐年明细 ---------------- */
+
+  function renderYearTable(res) {
+    var out = '';
+    var prevBal = 0, prevInv = 0;
+
+    res.yearly.forEach(function (y) {
+      var yGain = y.bal - prevBal - (y.inv - prevInv);
+      var cumRate = y.inv > 0 ? (y.bal - y.inv) / y.inv * 100 : 0;
+      var label;
+      if (y.partial) {
+        var yy = Math.floor(res.totalYears);
+        var mm = Math.round((res.totalYears - yy) * 12);
+        label = '第 ' + yy + ' 年 ' + mm + ' 个月';
+      } else {
+        label = '第 ' + (Math.round(y.year * 10) / 10) + ' 年';
+      }
+      out += '<tr><td>' + label + '</td><td>' + money(y.inv) + '</td><td>' + money(y.bal) + '</td>' +
+        '<td>' + money(y.bal - y.inv) + '</td><td>' + money(yGain) + '</td>' +
+        '<td>' + cumRate.toFixed(1) + '%</td></tr>';
+      prevBal = y.bal; prevInv = y.inv;
+    });
+
+    el.yearBody.innerHTML = out ||
+      '<tr><td colspan="6" style="text-align:center;color:#9ca3af;padding:26px">暂无数据，请填写定投金额与年限</td></tr>';
+
+    el.yearNote.textContent = res.yearly.length
+      ? '共 ' + res.yearly.length + ' 行，表内可滚动查看'
+      : '每年末的账户状态';
+  }
+
+  /* ---------------- 输入与渲染 ---------------- */
+
+  function readInputs() {
+    state.amount = Math.max(0, num(el.amount, state.amount));
+    state.annual = clamp(num(el.annual, state.annual), -99, 200);
+    state.years = clamp(Math.round(num(el.years, state.years)), 0, 60);
+    state.months = clamp(Math.round(num(el.months, state.months)), 0, 11);
+    state.tradingDays = clamp(Math.round(num(el.tradingDays, state.tradingDays)), 200, 366);
+    state.fAnnual = clamp(num(el.fAnnual, state.fAnnual), 0, 20);
+    state.fBuy = clamp(num(el.fBuy, state.fBuy), 0, 10);
+    state.fRed = clamp(num(el.fRed, state.fRed), 0, 5);
+    state.cpi = clamp(num(el.cpi, state.cpi), 0, 30);
+  }
+
+  function updateHints() {
+    var m = periodsPerYear();
+    var yearly = state.amount * m;
+    el.freqHint.textContent = '每年 ' + m + ' 期 · 年投入约 ' + money(yearly);
+    el.tdField.hidden = state.freq !== 'daily';
+
+    if (state.annual > 30) {
+      el.annualHint.textContent = '超过 30% 的年化属极端假设，请谨慎参考';
+      el.annualHint.style.color = '#d98a0b';
+    } else {
+      el.annualHint.textContent = '长期公募基金年化多在 4%–12% 区间';
+      el.annualHint.style.color = '';
+    }
+
+    var gross = state.basis === 'gross';
+    el.fAnnual.disabled = !gross;
+    el.fAnnualWrap.classList.toggle('disabled', !gross);
+    el.basisHint.textContent = gross
+      ? '按 ' + trim1(state.fAnnual) + '% 综合费率扣减后计息'
+      : '已扣管理费，不再重复扣减';
+
+    el.advTag.textContent = '申购 ' + trim2(state.fBuy) + '% · 赎回 ' + trim2(state.fRed) +
+      '% · 通胀 ' + trim1(state.cpi) + '%' + (gross ? ' · 费前口径' : '');
+  }
+
+  function render() {
+    var res = compute(state.annual);
+    renderKpi(res);
+    renderCostBar(res);
+    drawMainChart(res);
+    renderCompare();
+    renderYearTable(res);
+  }
+
+  function refresh() {
+    readInputs();
+    state.freq = el.freq.querySelector('.on').dataset.v;
+    state.timing = el.timing.querySelector('.on').dataset.v;
+    state.basis = el.basis.querySelector('.on').dataset.v;
+    updateHints();
+    render();
+  }
+
+  var timer = null;
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 60);
+  }
+
+  [el.amount, el.annual, el.years, el.months, el.tradingDays,
+    el.fAnnual, el.fBuy, el.fRed, el.cpi].forEach(function (input) {
+    input.addEventListener('input', schedule);
+    input.addEventListener('change', schedule);
+  });
+
+  [el.freq, el.timing, el.basis].forEach(function (group) {
+    group.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      Array.prototype.forEach.call(group.querySelectorAll('button'), function (b) {
+        b.classList.toggle('on', b === btn);
+      });
+      refresh();
+    });
+  });
+
+  el.reset.addEventListener('click', function () {
+    el.amount.value = DEFAULT.amount;
+    el.annual.value = DEFAULT.annual;
+    el.years.value = DEFAULT.years;
+    el.months.value = DEFAULT.months;
+    el.tradingDays.value = DEFAULT.tradingDays;
+    el.fAnnual.value = DEFAULT.fAnnual;
+    el.fBuy.value = DEFAULT.fBuy;
+    el.fRed.value = DEFAULT.fRed;
+    el.cpi.value = DEFAULT.cpi;
+    [[el.freq, DEFAULT.freq], [el.timing, DEFAULT.timing], [el.basis, DEFAULT.basis]].forEach(function (pair) {
+      Array.prototype.forEach.call(pair[0].querySelectorAll('button'), function (b) {
+        b.classList.toggle('on', b.dataset.v === pair[1]);
+      });
+    });
+    cmpRates = [5, 8, 12];
+    cmpRows.forEach(function (row, i) { row.input.value = cmpRates[i]; });
+    refresh();
+  });
+
+  // 初始化
+  initCompare();
+  refresh();
+  selfCheck();
+})();
+</script>
+</body>
+</html>
