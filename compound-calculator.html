@@ -20,7 +20,7 @@
   --glass-hi:rgba(255,255,255,.95);
   --glass-shadow:0 26px 60px -36px rgba(96,62,38,.45),0 1px 0 var(--glass-hi) inset;
   --glass-shadow-sm:0 10px 24px -18px rgba(96,62,38,.42),0 1px 0 var(--glass-hi) inset;
-  --blur:22px;
+  --blur:16px;
 
   --surface:#FFFFFF;
   --surface-2:rgba(255,255,255,.55);
@@ -107,17 +107,12 @@ svg{display:block}
     radial-gradient(40rem 32rem at 2% 96%, #ECD6D4 0%, rgba(236,214,212,0) 62%),
     linear-gradient(162deg,#F8F3EB 0%,#F1ECE3 52%,#F5F0E7 100%);
 }
+/* 静态高光层：不再做无限位移动画，避免滚动时所有毛玻璃层每帧重算模糊 */
 .bg::after{
-  content:'';position:absolute;inset:-18%;
+  content:'';position:absolute;inset:0;pointer-events:none;
   background:
-    radial-gradient(32rem 26rem at 28% 30%, rgba(255,255,255,.6), rgba(255,255,255,0) 62%),
-    radial-gradient(30rem 24rem at 74% 68%, rgba(255,255,255,.42), rgba(255,255,255,0) 62%);
-  animation:drift 28s ease-in-out infinite alternate;
-  will-change:transform;
-}
-@keyframes drift{
-  from{transform:translate3d(-2%,-1%,0) scale(1)}
-  to{transform:translate3d(2%,1.4%,0) scale(1.06)}
+    radial-gradient(34rem 28rem at 26% 28%, rgba(255,255,255,.55), rgba(255,255,255,0) 62%),
+    radial-gradient(30rem 24rem at 76% 70%, rgba(255,255,255,.38), rgba(255,255,255,0) 62%);
 }
 
 /* ============================================================
@@ -138,15 +133,18 @@ svg{display:block}
 .secnav-track{
   position:relative;display:flex;gap:2px;padding:4px;border-radius:var(--r-pill);pointer-events:auto;
   background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.48) 100%);
-  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  -webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);
   border:1px solid var(--glass-brd);box-shadow:var(--glass-shadow-sm);
 }
 .nav-pill{
   position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:var(--r-pill);z-index:0;
   background:linear-gradient(180deg,#C4553F 0%,#A8342A 100%);
   box-shadow:0 8px 16px -9px rgba(150,40,28,.8),0 1px 0 rgba(255,255,255,.32) inset;
-  will-change:transform,width;
+  /* 阻尼跟随：无过冲，仅平滑位移；数值与下方 .nav-link 宽度保持同步 */
+  transition:transform .26s cubic-bezier(.22,.8,.3,1),width .26s cubic-bezier(.22,.8,.3,1);
+  will-change:transform;
 }
+.nav-pill.no-anim{transition:none}
 .nav-link{
   position:relative;z-index:1;display:inline-flex;align-items:center;height:30px;padding:0 14px;
   border-radius:var(--r-pill);font-size:var(--fs-12);color:var(--ink-2);text-decoration:none;
@@ -167,15 +165,6 @@ svg{display:block}
 .block-head h2{font-size:var(--fs-15);font-weight:600;letter-spacing:-.005em;text-wrap:balance}
 .meta{font-size:var(--fs-12);color:var(--ink-3)}
 
-/* 区块标签进场回弹（磁吸感） */
-@keyframes labelPop{
-  0%{opacity:0;transform:translateY(12px) scale(.96)}
-  62%{opacity:1;transform:translateY(-3px) scale(1.015)}
-  100%{opacity:1;transform:none}
-}
-.block-head.pop > *{animation:labelPop .6s var(--ease-spring) both}
-.block-head.pop > *:nth-child(2){animation-delay:.07s}
-
 /* ============================================================
    Buttons — 玻璃
    ============================================================ */
@@ -184,7 +173,7 @@ svg{display:block}
   height:34px;padding:0 var(--sp-4);
   border:1px solid rgba(255,255,255,.92);border-radius:var(--r-pill);
   background:linear-gradient(180deg,rgba(255,255,255,.84) 0%,rgba(255,255,255,.5) 100%);
-  -webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);
+  -webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);
   color:var(--ink-2);font-size:var(--fs-12);line-height:1;white-space:nowrap;cursor:pointer;
   box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 -1px 0 rgba(120,95,70,.06) inset,0 10px 20px -14px rgba(96,62,38,.5);
   transition:transform .28s var(--ease),box-shadow .28s var(--ease),background .28s var(--ease),color .2s var(--ease),border-color .28s var(--ease);
@@ -217,7 +206,6 @@ svg{display:block}
   display:flex;align-items:center;height:40px;padding:0 var(--sp-3);
   border:1px solid rgba(255,255,255,.9);border-radius:var(--r-md);
   background:linear-gradient(180deg,rgba(255,255,255,.8) 0%,rgba(255,255,255,.48) 100%);
-  -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);
   box-shadow:0 1px 0 rgba(255,255,255,.92) inset,0 8px 16px -14px rgba(96,62,38,.42);
   transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),background var(--dur) var(--ease);
 }
@@ -246,7 +234,6 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   border-radius:var(--r-md);background:rgba(120,95,70,.09);
   border:1px solid rgba(255,255,255,.55);
   box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 4px 10px -8px rgba(96,62,38,.35) inset;
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
 }
 .seg button{
   min-width:0;
@@ -354,14 +341,12 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .table-wrap{
   overflow:auto;border:1px solid rgba(255,255,255,.78);border-radius:var(--r-md);
   background:rgba(255,255,255,.42);
-  -webkit-backdrop-filter:blur(12px) saturate(130%);backdrop-filter:blur(12px) saturate(130%);
   box-shadow:0 1px 0 rgba(255,255,255,.8) inset;
 }
 .table-wrap.tall{max-height:520px}
 table{width:100%;border-collapse:collapse;font-size:var(--fs-13);font-variant-numeric:tabular-nums}
 thead th{
-  position:sticky;top:0;z-index:1;background:rgba(252,250,246,.86);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  position:sticky;top:0;z-index:1;background:rgba(252,250,246,.94);
   padding:10px var(--sp-3);border-bottom:1px solid var(--line);
   text-align:right;font-size:var(--fs-11);font-weight:600;color:var(--ink-3);
   letter-spacing:.02em;white-space:nowrap;
@@ -419,12 +404,8 @@ tbody td.empty-cell{text-align:center;color:var(--ink-4);padding:var(--sp-6)}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* 区块锚点定位与磁吸停靠（仅桌面端） */
+/* 区块锚点定位（取消 scroll-snap：与平滑滚动互相拉扯，是点击标签卡顿的来源之一） */
 #sec-params,#sec-result,#sec-chart,#sec-compare,#sec-year,#sec-formula{scroll-margin-top:72px}
-@media (min-width:900px){
-  html{scroll-snap-type:y proximity;scroll-padding-top:64px}
-  #sec-params,#sec-result,#sec-chart,#sec-compare,#sec-year,#sec-formula{scroll-snap-align:start}
-}
 
 /* ============================================================
    降级：不支持 backdrop-filter 时退回实色面板
@@ -1251,6 +1232,8 @@ tbody td.empty-cell{text-align:center;color:var(--ink-4);padding:var(--sp-6)}
     drawMainChart(res);
     renderCompare();
     renderYearTable(res);
+    // 结果行数变化会改变各区块位置，重新缓存导航用到的区块坐标
+    measureSections();
   }
 
   function refresh() {
@@ -1462,44 +1445,42 @@ tbody td.empty-cell{text-align:center;color:var(--ink-4);padding:var(--sp-6)}
 
   el.btnCsv.addEventListener('click', exportCsv);
 
-  /* ---------------- 磁吸导航与标签回弹 ---------------- */
+  /* ---------------- 顶部区块导航（阻尼跟随，无过冲） ---------------- */
 
   var navLinks = Array.prototype.slice.call(document.querySelectorAll('#navTrack .nav-link'));
   var navPill = document.getElementById('navPill');
   var secEls = navLinks.map(function (a) { return document.getElementById(a.dataset.target); });
   var navIdx = -1;
-  var pillS = { x: 0, w: 0, tx: 0, tw: 0, vx: 0, vw: 0, raf: 0 };
+  var navLocked = false;      // 点击跳转期间锁定高亮，避免平滑滚动途经区块时把滑块来回拉扯
+  var lockTimer = 0;
+  var idleTimer = 0;
+  var secTops = [];           // 缓存区块的文档绝对位置，滚动时不再读取布局
 
-  function pillApply() {
-    navPill.style.transform = 'translate3d(' + pillS.x.toFixed(2) + 'px,0,0)';
-    navPill.style.width = Math.max(0, pillS.w).toFixed(2) + 'px';
+  function measureSections() {
+    secTops = secEls.map(function (s) {
+      if (!s) return 0;
+      var r = s.getBoundingClientRect();
+      return r.top + window.scrollY;
+    });
   }
-  function pillTick() {
-    var s = pillS;
-    s.vx = (s.vx + (s.tx - s.x) * 0.17) * 0.72;
-    s.vw = (s.vw + (s.tw - s.w) * 0.17) * 0.72;
-    s.x += s.vx;
-    s.w += s.vw;
-    pillApply();
-    if (Math.abs(s.tx - s.x) < 0.25 && Math.abs(s.vx) < 0.25 && Math.abs(s.tw - s.w) < 0.25 && Math.abs(s.vw) < 0.25) {
-      s.x = s.tx; s.w = s.tw; s.vx = 0; s.vw = 0;
-      pillApply();
-      s.raf = 0;
-      return;
-    }
-    s.raf = requestAnimationFrame(pillTick);
-  }
-  function movePill(link, instant) {
+
+  function placePill(instant) {
+    var link = navLinks[navIdx];
     if (!link) return;
-    pillS.tx = link.offsetLeft;
-    pillS.tw = link.offsetWidth;
+    var x = link.offsetLeft;
+    var w = link.offsetWidth;
     if (instant) {
-      pillS.x = pillS.tx; pillS.w = pillS.tw; pillS.vx = 0; pillS.vw = 0;
-      pillApply();
-      return;
+      navPill.classList.add('no-anim');
+      navPill.style.transform = 'translate3d(' + x + 'px,0,0)';
+      navPill.style.width = w + 'px';
+      void navPill.offsetWidth; // 强制提交首帧位置，避免从 0 滑入
+      navPill.classList.remove('no-anim');
+    } else {
+      navPill.style.transform = 'translate3d(' + x + 'px,0,0)';
+      navPill.style.width = w + 'px';
     }
-    if (!pillS.raf) pillS.raf = requestAnimationFrame(pillTick);
   }
+
   function setNav(i, instant) {
     if (i === navIdx) return;
     navIdx = i;
@@ -1508,45 +1489,53 @@ tbody td.empty-cell{text-align:center;color:var(--ink-4);padding:var(--sp-6)}
       a.classList.toggle('on', on);
       if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
     });
-    movePill(navLinks[i], instant);
+    placePill(instant);
   }
+
+  function unlockNav() {
+    if (!navLocked) return;
+    navLocked = false;
+    clearTimeout(lockTimer);
+    clearTimeout(idleTimer);
+    navFromScroll();
+  }
+
   function navFromScroll() {
+    if (navLocked) return;
     var probe = window.scrollY + 150;
     var idx = 0;
-    for (var i = 0; i < secEls.length; i++) {
-      if (!secEls[i]) continue;
-      // 用 getBoundingClientRect 取文档绝对位置，避免 offsetParent 为 .shell 时偏小
-      var top = secEls[i].getBoundingClientRect().top + window.scrollY;
-      if (top <= probe) idx = i;
+    for (var i = 0; i < secTops.length; i++) {
+      if (secTops[i] <= probe) idx = i;
     }
     var doc = document.documentElement;
     if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) idx = secEls.length - 1;
     setNav(idx, false);
   }
-  window.addEventListener('scroll', navFromScroll, { passive: true });
+
+  window.addEventListener('scroll', function () {
+    if (navLocked) {
+      // 平滑滚动停止约 120ms 后解锁，再按真实位置校准一次高亮
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(unlockNav, 120);
+      return;
+    }
+    navFromScroll();
+  }, { passive: true });
 
   navLinks.forEach(function (a, i) {
     a.addEventListener('click', function (e) {
       e.preventDefault();
       var t = secEls[i];
       if (!t) return;
-      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      navLocked = true;
+      clearTimeout(idleTimer);
+      clearTimeout(lockTimer);
+      // 兜底：目标已在当前位置、不产生 scroll 事件时也能解锁
+      lockTimer = setTimeout(unlockNav, 1400);
       setNav(i, false);
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
-
-  // 区块标题进入视口时回弹（离开视口移除，滚回来可再次触发）
-  function initLabelPop() {
-    if (!('IntersectionObserver' in window)) return;
-    var heads = Array.prototype.slice.call(document.querySelectorAll('.block-head'));
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) en.target.classList.add('pop');
-        else en.target.classList.remove('pop');
-      });
-    }, { rootMargin: '-6% 0px -8% 0px', threshold: 0.12 });
-    heads.forEach(function (h) { io.observe(h); });
-  }
 
   // 窗口尺寸变化时按新容器宽度重绘图表（保证 SVG 文字不缩放）
   var resizeTimer = null;
@@ -1554,7 +1543,8 @@ tbody td.empty-cell{text-align:center;color:var(--ink-4);padding:var(--sp-6)}
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       render();
-      movePill(navLinks[navIdx], true);
+      measureSections();
+      placePill(true);
     }, 180);
   });
 
@@ -1564,9 +1554,9 @@ tbody td.empty-cell{text-align:center;color:var(--ink-4);padding:var(--sp-6)}
   applyStateToDOM();
   refresh();
   selfCheck();
+  measureSections();
   setNav(0, true);
   navFromScroll();
-  initLabelPop();
 })();
 </script>
 </body>
